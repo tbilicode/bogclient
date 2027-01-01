@@ -1,6 +1,7 @@
 package account
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -155,6 +156,7 @@ type ConvertCmd struct {
 	Transactions ConvertTransactionsCmd `cmd:"" help:"convert transactions to CSV or Excel"`
 	Daily        ConvertDailyCmd        `cmd:"" help:"convert daily summaries to CSV or Excel"`
 	Global       ConvertGlobalCmd       `cmd:"" help:"convert global summaries to CSV or Excel"`
+	Manager      ConvertManagerCmd      `cmd:"" help:"convert to manager.io bank statements, a file per account and currency"`
 }
 
 type ConvertGlobalCmd struct {
@@ -265,4 +267,77 @@ func (cmd *ConvertTransactionsCmd) Run(ctx *cli.Cli) error {
 	default:
 		return errors.New("unsupported format")
 	}
+}
+
+// ConvertManagerCmd creates bank statements for manager.io
+type ConvertManagerCmd struct {
+	In     string `kong:"arg" help:"input file" required:""`
+	OutDir string `kong:"arg" help:"output folder, created if it does not exist" required:""`
+	Format string `help:"output format" enum:"csv,mt940" default:"csv"`
+}
+
+func (cmd *ConvertManagerCmd) Run(ctx *cli.Cli) error {
+	data, err := os.ReadFile(cmd.In)
+	if err != nil {
+		return err
+	}
+
+	doc := new(bogapi.AccountStatements)
+	err = json.Unmarshal(data, doc)
+	if err != nil {
+		return err
+	}
+
+	// reconciles all accounts before any file is written
+	statements, err := doc.ManagerStatements()
+	if err != nil {
+		return err
+	}
+
+	err = os.MkdirAll(cmd.OutDir, 0755)
+	if err != nil {
+		return err
+	}
+
+	untranslated := 0
+	for _, st := range statements {
+		if len(st.Transactions) == 0 {
+			fmt.Fprintf(ctx.Writer(), "%s %s: no transactions, skipped\n", st.Account, st.Currency)
+			continue
+		}
+		for _, tx := range st.Transactions {
+			if translate.IsGeorgian(tx.Payee) || translate.IsGeorgian(tx.Description) {
+				untranslated++
+			}
+		}
+
+		var buf bytes.Buffer
+		ext := ".csv"
+		if cmd.Format == "mt940" {
+			ext = ".940"
+			err = st.ToMT940(&buf)
+		} else {
+			err = st.ToCSV(&buf)
+		}
+		if err != nil {
+			return err
+		}
+
+		file := filepath.Join(cmd.OutDir, st.FileName()+ext)
+		err = os.WriteFile(file, buf.Bytes(), 0644)
+		if err != nil {
+			return err
+		}
+
+		balance := "balance not checked, no summary"
+		if st.HasBalances {
+			balance = fmt.Sprintf("balance %.2f -> %.2f", st.OpeningBalance, st.ClosingBalance)
+		}
+		fmt.Fprintf(ctx.Writer(), "%s: %d transactions, %s\n", file, len(st.Transactions), balance)
+	}
+
+	if untranslated > 0 {
+		fmt.Fprintf(ctx.ErrWriter(), "WARNING: %d transactions have Georgian text, run `bog account translate` first\n", untranslated)
+	}
+	return nil
 }

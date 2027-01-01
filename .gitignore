@@ -21,3 +21,5 @@ debug.test
 # generated
 internal/version/current.go
 mocks/
+
+INTENT.md
