@@ -26,6 +26,7 @@ Commands:
   account convert global          convert global summaries to CSV or Excel
   account convert manager         convert to manager.io bank statements, a file per account and currency
   account convert wise            convert Wise CSV statement to manager.io CSV
+  rates                           fetch official GEL rates for USD and EUR, for manager.io
 
 Run "bog <command> --help" for more information on a command.
 ```
@@ -65,3 +66,20 @@ bin/bog account convert wise wise_USD_2026-12.csv wise_USD_2026-12-manager.csv
 ```
 
 The command fails if the amounts do not add up to the running balance.
+
+#### Exchange rates
+
+`rates` fetches the official USD and EUR rates of the National Bank of Georgia, and does not need the BOG configuration:
+
+```sh
+bin/bog rates --month 2026-12 /tmp/rates-2026-12.csv
+bin/bog rates --month 2026-12 /tmp/rates-2026-12.tsv --format tsv
+```
+
+The file has `Date, Currency, ExchangeRateValue` columns, and a rate for every calendar day.
+On the days without a publication, the last published rate is in force. For the current month, rates are up to today.
+
+To import, open Settings > Currencies > Exchange Rates > Batch Create in manager.io, and paste the rates with the header.
+Manager.io reads only tab-separated text there: either open the CSV in a spreadsheet and copy the cells, or paste the content of the `tsv` file as is.
+The base currency must be GEL, and the foreign currencies must have `USD` and `EUR` codes.
+Batch Create adds new records, so importing the same month twice creates duplicates.

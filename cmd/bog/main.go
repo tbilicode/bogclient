@@ -8,6 +8,7 @@ import (
 	"github.com/effective-security/x/ctl"
 	"github.com/tbilicode/bogclient/internal/cli"
 	"github.com/tbilicode/bogclient/internal/cli/account"
+	"github.com/tbilicode/bogclient/internal/cli/rates"
 	"github.com/tbilicode/bogclient/internal/version"
 )
 
@@ -15,6 +16,7 @@ type app struct {
 	cli.Cli
 
 	Account account.Cmd `cmd:"" help:"Account operations"`
+	Rates   rates.Cmd   `cmd:"" help:"fetch official GEL rates for USD and EUR, for manager.io"`
 }
 
 func main() {
