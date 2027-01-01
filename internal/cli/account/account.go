@@ -12,6 +12,7 @@ import (
 	"github.com/tbilicode/bogclient/internal/cli"
 	"github.com/tbilicode/bogclient/pkg/bogapi"
 	"github.com/tbilicode/bogclient/pkg/translate"
+	"github.com/tbilicode/bogclient/pkg/wise"
 )
 
 type Cmd struct {
@@ -157,6 +158,7 @@ type ConvertCmd struct {
 	Daily        ConvertDailyCmd        `cmd:"" help:"convert daily summaries to CSV or Excel"`
 	Global       ConvertGlobalCmd       `cmd:"" help:"convert global summaries to CSV or Excel"`
 	Manager      ConvertManagerCmd      `cmd:"" help:"convert to manager.io bank statements, a file per account and currency"`
+	Wise         ConvertWiseCmd         `cmd:"" help:"convert Wise CSV statement to manager.io CSV"`
 }
 
 type ConvertGlobalCmd struct {
@@ -339,5 +341,42 @@ func (cmd *ConvertManagerCmd) Run(ctx *cli.Cli) error {
 	if untranslated > 0 {
 		fmt.Fprintf(ctx.ErrWriter(), "WARNING: %d transactions have Georgian text, run `bog account translate` first\n", untranslated)
 	}
+	return nil
+}
+
+// ConvertWiseCmd converts a statement exported from Wise to manager.io
+type ConvertWiseCmd struct {
+	In  string `kong:"arg" help:"CSV statement exported from Wise" required:""`
+	Out string `kong:"arg" help:"output file" required:""`
+}
+
+func (cmd *ConvertWiseCmd) Run(ctx *cli.Cli) error {
+	data, err := os.ReadFile(cmd.In)
+	if err != nil {
+		return err
+	}
+
+	st, err := wise.ParseCSV(bytes.NewReader(data))
+	if err != nil {
+		return err
+	}
+	if len(st.Transactions) == 0 {
+		fmt.Fprintln(ctx.Writer(), "No transactions, skipped")
+		return nil
+	}
+
+	var buf bytes.Buffer
+	err = st.ToCSV(&buf)
+	if err != nil {
+		return err
+	}
+
+	err = os.WriteFile(cmd.Out, buf.Bytes(), 0644)
+	if err != nil {
+		return err
+	}
+
+	fmt.Fprintf(ctx.Writer(), "%s: %d transactions, %s balance %.2f -> %.2f\n",
+		cmd.Out, len(st.Transactions), st.Currency, st.OpeningBalance, st.ClosingBalance)
 	return nil
 }
