@@ -31,10 +31,10 @@ Run "bog <command> --help" for more information on a command.
 Example:
 
 ```sh
-bin/bog account statement --from 2026-04-01 --to 2026-04-30 --summary --out /tmp/bog04.json
-bin/bog account convert daily /tmp/bog04.json /tmp/bog04-daily.xlsx --format excel
-bin/bog account convert global /tmp/bog04.json /tmp/bog04-global.xlsx --format excel
+bin/bog account statement --from 2026-12-01 --to 2026-12-31 --summary --out /tmp/bog12.json
+bin/bog account convert daily /tmp/bog12.json /tmp/bog12-daily.xlsx --format excel
+bin/bog account convert global /tmp/bog12.json /tmp/bog12-global.xlsx --format excel
 
-bin/bog account translate /tmp/bog04.json /tmp/bog04-ai.eng.json --provider ai
-bin/bog account convert transactions /tmp/bog04-ai.eng.json /tmp/bog04-ai.eng.xlsx --format excel
+bin/bog account translate /tmp/bog12.json /tmp/bog12-ai.eng.json --provider ai
+bin/bog account convert transactions /tmp/bog12-ai.eng.json /tmp/bog12-ai.eng.xlsx --format excel
 ```
