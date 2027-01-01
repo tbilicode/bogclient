@@ -25,6 +25,7 @@ Commands:
   account convert daily           convert daily summaries to CSV or Excel
   account convert global          convert global summaries to CSV or Excel
   account convert manager         convert to manager.io bank statements, a file per account and currency
+  account convert wise            convert Wise CSV statement to manager.io CSV
 
 Run "bog <command> --help" for more information on a command.
 ```
@@ -56,3 +57,11 @@ bin/bog account convert transactions /tmp/bog12-ai.eng.json /tmp/bog12-ai.eng.xl
 bin/bog account convert manager /tmp/bog12-ai.eng.json /tmp/bog12-manager --format csv
 bin/bog account convert manager /tmp/bog12-ai.eng.json /tmp/bog12-manager --format mt940
 ```
+
+To import a Wise statement, export it from Wise as CSV for one currency, and convert it to the same columns:
+
+```sh
+bin/bog account convert wise wise_USD_2026-12.csv wise_USD_2026-12-manager.csv
+```
+
+The command fails if the amounts do not add up to the running balance.
