@@ -24,11 +24,26 @@ Commands:
   account convert transactions    convert transactions to CSV or Excel
   account convert daily           convert daily summaries to CSV or Excel
   account convert global          convert global summaries to CSV or Excel
+  account convert manager         convert to manager.io bank statements, a file per account and currency
 
 Run "bog <command> --help" for more information on a command.
 ```
 
-Example:
+### manager.io
+
+`account convert manager` creates a separate file per account and currency, as manager.io imports a statement into a single bank account.
+Accounts without transactions are skipped.
+
+```sh
+bin/bog account convert manager /tmp/bog12-ai.eng.json /tmp/bog12-manager
+```
+
+- `--format csv` (default) has `Date, Payee, Reference, Description, Amount` columns.
+- `--format mt940` creates `.940` files with opening and closing balances, and requires `--summary` in the statement. MT940 has no payee field, so the payee is only in the description.
+
+With `--summary`, the command fails if the transactions do not add up to the closing balance.
+
+Example flow:
 
 ```sh
 bin/bog account statement --from 2026-12-01 --to 2026-12-31 --summary --out /tmp/bog12.json
@@ -37,4 +52,7 @@ bin/bog account convert global /tmp/bog12.json /tmp/bog12-global.xlsx --format e
 
 bin/bog account translate /tmp/bog12.json /tmp/bog12-ai.eng.json --provider ai
 bin/bog account convert transactions /tmp/bog12-ai.eng.json /tmp/bog12-ai.eng.xlsx --format excel
+
+bin/bog account convert manager /tmp/bog12-ai.eng.json /tmp/bog12-manager --format csv
+bin/bog account convert manager /tmp/bog12-ai.eng.json /tmp/bog12-manager --format mt940
 ```
